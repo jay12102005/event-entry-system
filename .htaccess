@@ -1,0 +1,13 @@
+# Set the default landing page to the login page
+DirectoryIndex login.php
+
+# Enable URL rewriting
+RewriteEngine On
+
+# If the requested file or directory exists, serve it directly
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Otherwise route all requests to index.php
+RewriteRule ^.*$ index.php [L]
