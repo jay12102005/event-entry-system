@@ -6,7 +6,6 @@ require_once 'header.php';
 $successMsg = '';
 $errorMsg   = '';
 
-// Default values
 $peopleId      = '';
 $centerId      = '';
 $areaId        = '';
@@ -15,79 +14,109 @@ $names         = [''];
 $mobileNumbers = [''];
 $entryDate     = date('Y-m-d');
 $remarksArr    = [''];
-$entryCount    = 1;
+$entryCount    = 0;
+$peopleCount   = '';
+$peopleCountRemarks = '';
+$duration      = '';
 
 $action     = $_POST['action'] ?? '';
 $isGenerate = $action === 'generate';
 $isSave     = $action === 'save';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $peopleId      = trim($_POST['people_id']    ?? '');
-    $centerId      = trim($_POST['center_id']    ?? '');
-    $areaId        = trim($_POST['area_id']      ?? '');
-    $categoryId    = trim($_POST['category_id']  ?? '');
-    $duration      = trim($_POST['duration']     ?? '');
-    $entryCount    = max(1, intval($_POST['entry_count'] ?? 1));
-    $names         = $_POST['name']              ?? [];
-    $mobileNumbers = $_POST['mobile_number']     ?? [];
-    $remarksArr    = $_POST['remarks']           ?? [];
-    $entryDate     = trim($_POST['entry_date']   ?? date('Y-m-d'));
+    $peopleId           = trim($_POST['people_id']           ?? '');
+    $centerId           = trim($_POST['center_id']           ?? '');
+    $areaId             = trim($_POST['area_id']             ?? '');
+    $categoryId         = trim($_POST['category_id']         ?? '');
+    $duration           = trim($_POST['duration']            ?? '');
+    $entryCount         = max(0, intval($_POST['entry_count'] ?? 0));
+    $peopleCount        = trim($_POST['people_count']        ?? '');
+    $peopleCountRemarks = trim($_POST['people_count_remarks'] ?? '');
+    $names              = $_POST['name']                     ?? [];
+    $mobileNumbers      = $_POST['mobile_number']            ?? [];
+    $remarksArr         = $_POST['remarks']                  ?? [];
+    $entryDate          = trim($_POST['entry_date']          ?? date('Y-m-d'));
 
     if ($isGenerate) {
-        // Sirf fields retain karo, koi validation nahi
+        // Sirf fields retain karo
     } elseif ($isSave) {
         if (empty($peopleId) || empty($centerId) || empty($categoryId)) {
             $errorMsg = "Please select all required dropdown fields (People, Center, Category).";
         } elseif (empty($entryDate)) {
             $errorMsg = "Please select a valid entry date.";
+        } elseif ($entryCount === 0 && $peopleCount === '') {
+            $errorMsg = "Please either add entries OR enter a People Count.";
         } else {
             try {
-                // ── Ek unique batch_id generate karo is submit session ke liye ──
                 $batchId = bin2hex(random_bytes(16));
 
-                $stmt = $pdo->prepare("
-                    INSERT INTO entries
-                        (batch_id, people_id, center_id, area_id, category_id,
-                         name, mobile_number, entry_date, duration, remarks)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ");
+                // ── Case 1: Detailed entries (name + mobile) ──
+                if ($entryCount > 0) {
+                    $stmt = $pdo->prepare("
+                        INSERT INTO entries
+                            (batch_id, people_id, center_id, area_id, category_id,
+                             name, mobile_number, entry_date, duration, remarks)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ");
 
-                for ($i = 0; $i < $entryCount; $i++) {
-                    $name    = trim($names[$i]         ?? '');
-                    $mobile  = trim($mobileNumbers[$i] ?? '');
-                    $remarks = $remarksArr[$i]          ?? '';
+                    for ($i = 0; $i < $entryCount; $i++) {
+                        $name    = trim($names[$i]         ?? '');
+                        $mobile  = trim($mobileNumbers[$i] ?? '');
+                        $remarks = $remarksArr[$i]          ?? '';
 
-                    if (empty($name)) {
-                        $errorMsg = "Entry " . ($i + 1) . ": Name is required.";
-                        break;
+                        if (empty($name)) {
+                            $errorMsg = "Entry " . ($i + 1) . ": Name is required.";
+                            break;
+                        }
+                        if (empty($mobile) || !preg_match('/^[0-9]{10}$/', $mobile)) {
+                            $errorMsg = "Entry " . ($i + 1) . ": Mobile number must be a valid 10-digit number.";
+                            break;
+                        }
+
+                        $stmt->execute([
+                            $batchId, $peopleId, $centerId,
+                            $areaId !== '' ? $areaId : null,
+                            $categoryId, $name, $mobile,
+                            $entryDate, $duration, $remarks,
+                        ]);
                     }
-                    if (empty($mobile) || !preg_match('/^[0-9]{10}$/', $mobile)) {
-                        $errorMsg = "Entry " . ($i + 1) . ": Mobile number must be a valid 10-digit number.";
-                        break;
-                    }
+                }
 
-                    $stmt->execute([
-                        $batchId,
-                        $peopleId,
-                        $centerId,
-                        $areaId !== '' ? $areaId : null,
-                        $categoryId,
-                        $name,
-                        $mobile,
-                        $entryDate,
-                        $duration,
-                        $remarks,
-                    ]);
+                // ── Case 2: People count only ──
+                if (empty($errorMsg) && $peopleCount !== '') {
+                    $countVal = intval($peopleCount);
+                    if ($countVal < 1) {
+                        $errorMsg = "People Count must be at least 1.";
+                    } else {
+                        $stmtCount = $pdo->prepare("
+                            INSERT INTO entries
+                                (batch_id, people_id, center_id, area_id, category_id,
+                                 name, mobile_number, entry_date, duration, remarks)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ");
+                        $stmtCount->execute([
+                            $batchId, $peopleId, $centerId,
+                            $areaId !== '' ? $areaId : null,
+                            $categoryId,
+                            '[Count: ' . $countVal . ']',   // name field mein count store
+                            '',                              // mobile empty
+                            $entryDate, $duration,
+                            $peopleCountRemarks,
+                        ]);
+                    }
                 }
 
                 if (empty($errorMsg)) {
-                    $successMsg    = "Data entry submitted successfully!";
-                    $peopleId      = $centerId = $areaId = $categoryId = '';
-                    $entryCount    = 1;
-                    $names         = [''];
-                    $mobileNumbers = [''];
-                    $remarksArr    = [''];
-                    $entryDate     = date('Y-m-d');
+                    $successMsg         = "Data entry submitted successfully!";
+                    $peopleId           = $centerId = $areaId = $categoryId = '';
+                    $entryCount         = 0;
+                    $peopleCount        = '';
+                    $peopleCountRemarks = '';
+                    $duration           = '';
+                    $names              = [''];
+                    $mobileNumbers      = [''];
+                    $remarksArr         = [''];
+                    $entryDate          = date('Y-m-d');
                 }
             } catch (PDOException $e) {
                 $errorMsg = "Database error: " . $e->getMessage();
@@ -100,6 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 try {
     $peopleList     = $pdo->query("SELECT * FROM masters_people     ORDER BY name ASC")->fetchAll();
     $centersList    = $pdo->query("SELECT * FROM masters_centers    ORDER BY name ASC")->fetchAll();
+    // center_id ke saath areas fetch karo — JS filtering ke liye
     $areasList      = $pdo->query("SELECT * FROM masters_areas      ORDER BY name ASC")->fetchAll();
     $categoriesList = $pdo->query("SELECT * FROM masters_categories ORDER BY name ASC")->fetchAll();
 } catch (PDOException $e) {
@@ -107,6 +137,13 @@ try {
 }
 
 $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categoriesList);
+
+// Areas ko center_id ke hisaab se JS ke liye group karo
+$areasByCenter = [];
+foreach ($areasList as $a) {
+    $cid = $a['center_id'] ?? 0;
+    $areasByCenter[$cid][] = ['id' => $a['id'], 'name' => $a['name']];
+}
 ?>
 
 <div class="page-header">
@@ -172,7 +209,8 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
                 <label class="form-label" for="center_id">
                     Center <span style="color:var(--error);">*</span>
                 </label>
-                <select id="center_id" name="center_id" class="form-control" style="color:#ffffff;" required>
+                <select id="center_id" name="center_id" class="form-control" style="color:#ffffff;" required
+                    onchange="filterAreas(this.value)">
                     <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Center --</option>
                     <?php foreach ($centersList as $c): ?>
                         <option value="<?php echo $c['id']; ?>"
@@ -191,6 +229,7 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
                     <?php foreach ($areasList as $a): ?>
                         <option value="<?php echo $a['id']; ?>"
                             style="color:#ffffff;background-color:#2d4a2d;"
+                            data-center="<?php echo intval($a['center_id']); ?>"
                             <?php echo $areaId == $a['id'] ? 'selected' : ''; ?>>
                             <?php echo sanitize($a['name']); ?>
                         </option>
@@ -216,12 +255,14 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
 
         </div><!-- /grid-4 -->
 
-        <!-- ── ROW 2 : Entry Count + Go + Date + Duration ── -->
+        <!-- ── ROW 2 : Entry Count + Go + Date + Duration + People Count ── -->
         <div style="display:flex; align-items:flex-end; gap:1.5rem; margin-bottom:1.5rem; flex-wrap:wrap;">
 
+            <!-- Number of entries (optional) -->
             <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="entry_count">
-                    Number of Entries <span style="color:var(--error);">*</span>
+                    No. of Entries
+                    <span style="font-size:0.78rem; color:var(--text-secondary); font-weight:400;">(optional)</span>
                 </label>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <input
@@ -229,9 +270,10 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
                         id="entry_count"
                         name="entry_count"
                         class="form-control"
-                        min="1"
+                        min="0"
                         value="<?php echo intval($entryCount); ?>"
                         style="max-width:90px; color:#ffffff;"
+                        placeholder="0"
                     />
                     <button type="button" class="btn btn-secondary" onclick="generateEntryFields()">
                         <i class="fa-solid fa-arrow-right"></i> Go
@@ -239,6 +281,7 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
                 </div>
             </div>
 
+            <!-- Entry Date -->
             <div class="form-group" style="margin-bottom:0; min-width:160px; flex:0 0 160px;">
                 <label class="form-label" for="entry_date">
                     Entry Date <span style="color:var(--error);">*</span>
@@ -254,6 +297,7 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
                 />
             </div>
 
+            <!-- Duration -->
             <div class="form-group" style="margin-bottom:0; min-width:190px; flex:0 0 190px;">
                 <label class="form-label" for="duration">Duration</label>
                 <select id="duration" name="duration" class="form-control"
@@ -261,29 +305,63 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
                     <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Duration --</option>
                     <?php
                     $durations = [
-                        '15 Min', '30 Min', '45 Min',
-                        '1 Hour', '1 Hour 15 Min', '1 Hour 30 Min', '1 Hour 45 Min',
-                        '2 Hours', '2 Hours 15 Min', '2 Hours 30 Min',
-                        '3 Hours', '3 Hours Above'
+                        '15 Min','30 Min','45 Min',
+                        '1 Hour','1 Hour 15 Min','1 Hour 30 Min','1 Hour 45 Min',
+                        '2 Hours','2 Hours 15 Min','2 Hours 30 Min',
+                        '3 Hours','3 Hours Above'
                     ];
-                    $selectedDuration = $_POST['duration'] ?? '';
                     foreach ($durations as $d):
                     ?>
                         <option value="<?php echo $d; ?>"
                             style="color:#ffffff;background-color:#2d4a2d;"
-                            <?php echo $selectedDuration === $d ? 'selected' : ''; ?>>
+                            <?php echo $duration === $d ? 'selected' : ''; ?>>
                             <?php echo $d; ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
 
+            <!-- People Count (optional — sirf count + remarks) -->
+            <div class="form-group" style="margin-bottom:0; min-width:110px; flex:0 0 110px;">
+                <label class="form-label" for="people_count">
+                    People
+                    <span style="font-size:0.78rem; color:var(--text-secondary); font-weight:400;">(optional)</span>
+                </label>
+                <input
+                    type="number"
+                    id="people_count"
+                    name="people_count"
+                    class="form-control"
+                    min="1"
+                    value="<?php echo htmlspecialchars($peopleCount); ?>"
+                    style="color:#ffffff; width:100%; box-sizing:border-box; display:block;"
+                    placeholder="e.g. 25"
+                    oninput="toggleCountRemarks()"
+                />
+            </div>
+
+            <!-- Count Remarks — sirf tab dikhe jab people_count bhar ho -->
+            <div class="form-group" id="countRemarksWrapper"
+                style="margin-bottom:0; min-width:200px; flex:1;
+                       display:<?php echo $peopleCount !== '' ? 'block' : 'none'; ?>;">
+                <label class="form-label" for="people_count_remarks">Remarks</label>
+                <input
+                    type="text"
+                    id="people_count_remarks"
+                    name="people_count_remarks"
+                    class="form-control"
+                    value="<?php echo htmlspecialchars($peopleCountRemarks); ?>"
+                    style="color:#ffffff; width:100%; box-sizing:border-box; display:block;"
+                    placeholder="Optional remarks for count..."
+                    autocomplete="off"
+                />
+            </div>
+
         </div><!-- /row-2 -->
 
-        <!-- ── ROW 3 : Dynamic entry fields (JS se generate hoga) ── -->
+        <!-- ── ROW 3 : Dynamic entry fields ── -->
         <div id="entryFieldsContainer">
         <?php
-        // Error ke baad retain karo
         if ($isSave && !empty($errorMsg)):
             for ($i = 0; $i < $entryCount; $i++):
                 $nameVal    = htmlspecialchars($names[$i] ?? '');
@@ -340,7 +418,53 @@ $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categori
 
 <?php endif; ?>
 
+<!-- Areas data PHP → JS (center_id ke hisaab se grouped) -->
 <script>
+const AREAS_BY_CENTER = <?php echo json_encode($areasByCenter, JSON_UNESCAPED_UNICODE); ?>;
+
+// Center change hone par area dropdown filter karo
+function filterAreas(centerId) {
+    const areaSel = document.getElementById('area_id');
+    // Sabse pehle clear karo
+    areaSel.innerHTML = '<option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Area --</option>';
+
+    if (!centerId) return;
+
+    const areas = AREAS_BY_CENTER[centerId] || [];
+    areas.forEach(function(a) {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.text  = a.name;
+        opt.style.color           = '#ffffff';
+        opt.style.backgroundColor = '#2d4a2d';
+        areaSel.appendChild(opt);
+    });
+}
+
+// Page load par agar center already selected hai to filter karo
+document.addEventListener('DOMContentLoaded', function () {
+    const centerVal = document.getElementById('center_id').value;
+    if (centerVal) {
+        filterAreas(centerVal);
+        // Agar area bhi selected tha (error retain) to phir se set karo
+        const savedArea = '<?php echo $areaId; ?>';
+        if (savedArea) {
+            document.getElementById('area_id').value = savedArea;
+        }
+    }
+
+    document.getElementById('entry_count').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); generateEntryFields(); }
+    });
+});
+
+// People count field bhar hone par count remarks dikhao
+function toggleCountRemarks() {
+    const val     = document.getElementById('people_count').value.trim();
+    const wrapper = document.getElementById('countRemarksWrapper');
+    wrapper.style.display = val !== '' ? 'block' : 'none';
+}
+
 function generateEntryFields() {
     const count = parseInt(document.getElementById('entry_count').value, 10);
     if (isNaN(count) || count < 1) {
@@ -389,24 +513,19 @@ function generateEntryFields() {
 }
 
 function resetForm() {
-    document.getElementById('people_id').value   = '';
-    document.getElementById('center_id').value   = '';
-    document.getElementById('area_id').value     = '';
-    document.getElementById('category_id').value = '';
-    document.getElementById('entry_count').value = 1;
-    document.getElementById('entry_date').value  = '<?php echo date('Y-m-d'); ?>';
-    document.getElementById('duration').value    = '';
-    document.getElementById('entryFieldsContainer').innerHTML = '';
+    document.getElementById('people_id').value           = '';
+    document.getElementById('center_id').value           = '';
+    document.getElementById('area_id').innerHTML         =
+        '<option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Area --</option>';
+    document.getElementById('category_id').value         = '';
+    document.getElementById('entry_count').value         = 0;
+    document.getElementById('entry_date').value          = '<?php echo date('Y-m-d'); ?>';
+    document.getElementById('duration').value            = '';
+    document.getElementById('people_count').value        = '';
+    document.getElementById('people_count_remarks').value = '';
+    document.getElementById('countRemarksWrapper').style.display = 'none';
+    document.getElementById('entryFieldsContainer').innerHTML    = '';
 }
-
-document.addEventListener('DOMContentLoaded', function () {
-    document.getElementById('entry_count').addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            generateEntryFields();
-        }
-    });
-});
 </script>
 
 <?php require_once 'footer.php'; ?>

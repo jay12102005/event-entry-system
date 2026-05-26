@@ -38,25 +38,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = trim($_POST['action']);
         $value  = trim($_POST['name'] ?? '');
         $editId = trim($_POST['edit_id'] ?? '');
-        
+
         if (empty($value)) {
             $errorMsg = "Value cannot be empty!";
             $activeTab = $action;
         } else {
             $table = '';
             $displayName = '';
-            
+
             switch ($action) {
                 case 'people':   $table = 'masters_people';     $displayName = 'Person';   break;
                 case 'center':   $table = 'masters_centers';    $displayName = 'Center';   break;
                 case 'area':     $table = 'masters_areas';      $displayName = 'Area';     break;
                 case 'category': $table = 'masters_categories'; $displayName = 'Category'; break;
             }
-            
+
             if ($table) {
                 $activeTab = $action;
                 try {
-                    if (!empty($editId)) {
+                    if ($action === 'area') {
+                        // Area ke liye center_id bhi save hoga
+                        $centerId = intval($_POST['area_center_id'] ?? 0);
+                        if (empty($centerId)) {
+                            $errorMsg = "Please select a center for this area.";
+                        } elseif (!empty($editId)) {
+                            $stmt = $pdo->prepare("SELECT id FROM masters_areas WHERE LOWER(name) = LOWER(?) AND center_id = ? AND id != ?");
+                            $stmt->execute([$value, $centerId, $editId]);
+                            if ($stmt->fetch()) {
+                                $errorMsg = "Area '$value' already exists for this center!";
+                            } else {
+                                $stmt = $pdo->prepare("UPDATE masters_areas SET name = ?, center_id = ? WHERE id = ?");
+                                $stmt->execute([$value, $centerId, $editId]);
+                                $successMsg = "Area updated to '$value' successfully!";
+                            }
+                        } else {
+                            $stmt = $pdo->prepare("SELECT id FROM masters_areas WHERE LOWER(name) = LOWER(?) AND center_id = ?");
+                            $stmt->execute([$value, $centerId]);
+                            if ($stmt->fetch()) {
+                                $errorMsg = "Area '$value' already exists for this center!";
+                            } else {
+                                $stmt = $pdo->prepare("INSERT INTO masters_areas (center_id, name) VALUES (?, ?)");
+                                $stmt->execute([$centerId, $value]);
+                                $successMsg = "Area '$value' added successfully!";
+                            }
+                        }
+                    } elseif (!empty($editId)) {
                         $stmt = $pdo->prepare("SELECT id FROM `$table` WHERE LOWER(name) = LOWER(?) AND id != ?");
                         $stmt->execute([$value, $editId]);
                         if ($stmt->fetch()) {
@@ -88,7 +114,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 try {
     $peopleList     = $pdo->query("SELECT * FROM masters_people     ORDER BY name ASC")->fetchAll();
     $centersList    = $pdo->query("SELECT * FROM masters_centers    ORDER BY name ASC")->fetchAll();
-    $areasList      = $pdo->query("SELECT * FROM masters_areas      ORDER BY name ASC")->fetchAll();
+    // Area ke saath center name bhi fetch karo JOIN se
+    $areasList      = $pdo->query("
+        SELECT a.*, c.name AS center_name
+        FROM masters_areas a
+        LEFT JOIN masters_centers c ON a.center_id = c.id
+        ORDER BY c.name ASC, a.name ASC
+    ")->fetchAll();
     $categoriesList = $pdo->query("SELECT * FROM masters_categories ORDER BY name ASC")->fetchAll();
 } catch (PDOException $e) {
     die("Error fetching master lists: " . $e->getMessage());
@@ -114,11 +146,7 @@ try {
     </div>
 <?php endif; ?>
 
-<!-- ── input style shared across all 4 text fields ── -->
-<?php
-// Inline style applied to every text input — white text + comfortable padding
-$inputStyle = 'color:#ffffff; padding-left:0.9rem; padding-right:0.9rem;';
-?>
+<?php $inputStyle = 'color:#ffffff; padding-left:0.9rem; padding-right:0.9rem;'; ?>
 
 <div class="grid-2">
 
@@ -219,28 +247,67 @@ $inputStyle = 'color:#ffffff; padding-left:0.9rem; padding-right:0.9rem;';
         </h2>
         <form action="create_master.php" method="POST" id="form-area">
             <input type="hidden" name="action" value="area">
+
+            <!-- Center dropdown — pehle center select karo -->
             <div class="form-group">
-                <label class="form-label" for="area_name">Area Name</label>
+                <label class="form-label" for="area_center_id">
+                    Select Center <span style="color:var(--error);">*</span>
+                </label>
+                <select id="area_center_id" name="area_center_id" class="form-control"
+                    style="color:#ffffff;" required>
+                    <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Center --</option>
+                    <?php foreach ($centersList as $c): ?>
+                        <option value="<?php echo $c['id']; ?>"
+                            style="color:#ffffff;background-color:#2d4a2d;">
+                            <?php echo sanitize($c['name']); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <!-- Area name -->
+            <div class="form-group">
+                <label class="form-label" for="area_name">
+                    Area Name <span style="color:var(--error);">*</span>
+                </label>
                 <input type="text" id="area_name" name="name" class="form-control"
                     style="<?php echo $inputStyle; ?>"
                     placeholder="Enter area name..." required autocomplete="off">
             </div>
+
             <button type="submit" class="btn btn-primary">
                 <i class="fa-solid fa-plus"></i> Add Area
             </button>
         </form>
+
         <div style="margin-top:1.5rem;">
             <h4 class="form-label">Existing Areas (<?php echo count($areasList); ?>)</h4>
             <div class="master-item-list">
                 <?php if (empty($areasList)): ?>
                     <span style="color:var(--text-secondary); font-size:0.85rem;">No items yet.</span>
                 <?php else: ?>
-                    <?php foreach ($areasList as $a): ?>
-                        <div class="master-item">
-                            <span><i class="fa-solid fa-compass"></i> <?php echo sanitize($a['name']); ?></span>
+                    <?php
+                    $prevCenter = null;
+                    foreach ($areasList as $a):
+                        // Center group header
+                        if ($prevCenter !== ($a['center_name'] ?? '')):
+                            $prevCenter = $a['center_name'] ?? '';
+                    ?>
+                        <div style="font-size:0.75rem; font-weight:700; color:var(--accent);
+                                    padding:0.25rem 0.5rem; margin-top:0.25rem;
+                                    letter-spacing:0.04em; text-transform:uppercase;">
+                            <i class="fa-solid fa-hotel" style="margin-right:0.3rem;"></i>
+                            <?php echo sanitize($prevCenter ?: 'No Center'); ?>
+                        </div>
+                    <?php endif; ?>
+                        <div class="master-item" style="margin-left:0.5rem;">
+                            <span>
+                                <i class="fa-solid fa-compass"></i>
+                                <?php echo sanitize($a['name']); ?>
+                            </span>
                             <div class="master-actions">
                                 <button type="button" class="action-btn edit-btn"
-                                    onclick="editMaster('area', <?php echo $a['id']; ?>, '<?php echo sanitize(addslashes($a['name'])); ?>')"
+                                    onclick="editArea(<?php echo $a['id']; ?>, '<?php echo sanitize(addslashes($a['name'])); ?>', <?php echo intval($a['center_id']); ?>)"
                                     title="Edit"><i class="fa-solid fa-pen"></i></button>
                                 <form action="create_master.php" method="POST" style="display:inline;"
                                     onsubmit="return confirm('Are you sure you want to delete this area?');">
@@ -305,6 +372,7 @@ $inputStyle = 'color:#ffffff; padding-left:0.9rem; padding-right:0.9rem;';
 </div><!-- /grid-2 -->
 
 <script>
+// Generic edit for People, Center, Category
 function editMaster(type, id, name) {
     const input     = document.getElementById(type + '_name');
     const form      = document.getElementById('form-' + type);
@@ -341,6 +409,46 @@ function editMaster(type, id, name) {
         submitBtn.after(cancelBtn);
     }
     input.focus();
+}
+
+// Special edit for Area — center dropdown bhi set karo
+function editArea(id, name, centerId) {
+    const form      = document.getElementById('form-area');
+    const nameInput = document.getElementById('area_name');
+    const centerSel = document.getElementById('area_center_id');
+
+    nameInput.value  = name;
+    centerSel.value  = centerId;
+
+    let editInput = form.querySelector('input[name="edit_id"]');
+    if (!editInput) {
+        editInput      = document.createElement('input');
+        editInput.type = 'hidden';
+        editInput.name = 'edit_id';
+        form.appendChild(editInput);
+    }
+    editInput.value = id;
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    submitBtn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Update Area';
+
+    let cancelBtn = form.querySelector('.btn-cancel-edit');
+    if (!cancelBtn) {
+        cancelBtn           = document.createElement('button');
+        cancelBtn.type      = 'button';
+        cancelBtn.className = 'btn btn-secondary btn-cancel-edit';
+        cancelBtn.style.marginLeft = '0.5rem';
+        cancelBtn.innerHTML = '<i class="fa-solid fa-xmark"></i> Cancel';
+        cancelBtn.onclick   = function () {
+            nameInput.value  = '';
+            centerSel.value  = '';
+            editInput.value  = '';
+            submitBtn.innerHTML = '<i class="fa-solid fa-plus"></i> Add Area';
+            cancelBtn.remove();
+        };
+        submitBtn.after(cancelBtn);
+    }
+    nameInput.focus();
 }
 </script>
 

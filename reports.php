@@ -398,9 +398,22 @@ foreach ($reportData as $row) {
                     <?php endif; ?>
 
                     <!-- Per-person cells — same group bg -->
-                    <td style="background:<?php echo $bgColor; ?>;"><?php echo sanitize($r['entry_name']); ?></td>
-                    <td style="background:<?php echo $bgColor; ?>;"><?php echo sanitize($r['mobile_number']); ?></td>
-                    <td style="background:<?php echo $bgColor; ?>;"><?php echo sanitize($r['remarks']); ?></td>
+                    <td style="background:<?php echo $bgColor; ?>;">
+                        <?php
+                        $displayName = sanitize($r['entry_name']);
+                        // [Count: X] ko People: X format mein dikhao
+                        if (preg_match('/^\[Count:\s*(\d+)\]$/', $r['entry_name'], $m)) {
+                            $displayName = '<strong style="color:var(--primary);">People: ' . $m[1] . '</strong>';
+                        }
+                        echo $displayName;
+                        ?>
+                    </td>
+                    <td style="background:<?php echo $bgColor; ?>;">
+                        <?php echo !empty($r['mobile_number']) ? sanitize($r['mobile_number']) : '<span style="color:var(--text-secondary);">—</span>'; ?>
+                    </td>
+                    <td style="background:<?php echo $bgColor; ?>;">
+                        <?php echo !empty($r['remarks']) ? sanitize($r['remarks']) : '<span style="color:var(--text-secondary);">—</span>'; ?>
+                    </td>
 
                     <?php if ($firstRow): ?>
                     <!-- Date — rowspan -->
@@ -596,10 +609,15 @@ const REPORT_GROUPS = <?php
     foreach ($groups as $g) {
         $rows = [];
         foreach ($g['rows'] as $r) {
+            $rawName = $r['entry_name'];
+            // [Count: X] → People: X
+            $displayName = preg_match('/^\[Count:\s*(\d+)\]$/', $rawName, $m)
+                ? 'People: ' . $m[1]
+                : $rawName;
             $rows[] = [
-                'name'   => $r['entry_name'],
-                'mobile' => $r['mobile_number'],
-                'remarks'=> $r['remarks'] ?? '',
+                'name'   => $displayName,
+                'mobile' => $r['mobile_number'] !== '' ? $r['mobile_number'] : '—',
+                'remarks'=> $r['remarks'] !== '' ? $r['remarks'] : '—',
             ];
         }
         $catChanged = ($prevCatJs !== $g['category_name']);
