@@ -764,21 +764,21 @@ function exportPDF() {
 
     // ── Title ──
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(16);
+    doc.setFontSize(22);
     doc.setTextColor(30, 41, 59);
-    doc.text('Sant Entry System — Report', margin, 35);
+    doc.text('Sant Entry System — Report', margin, 38);
 
     // ── Sub-info ──
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
+    doc.setFontSize(11);
     doc.setTextColor(100, 116, 139);
-    doc.text('Filters: ' + ACTIVE_FILTERS, margin, 50);
-    doc.text('Generated: ' + new Date().toLocaleString('en-IN'), margin, 62);
+    doc.text('Filters: ' + ACTIVE_FILTERS, margin, 55);
+    doc.text('Generated: ' + new Date().toLocaleString('en-IN'), margin, 69);
 
     // ── Divider ──
     doc.setDrawColor(200, 210, 225);
     doc.setLineWidth(0.5);
-    doc.line(margin, 68, pageW - margin, 68);
+    doc.line(margin, 76, pageW - margin, 76);
 
     // ── Build table body from REPORT_GROUPS — category headers included ──
     const head = [['#', 'People / Center / Area', 'Category', 'Name', 'Mobile', 'Remarks', 'Date', 'Duration']];
@@ -789,8 +789,8 @@ function exportPDF() {
             body.push([
                 { content: g.category, colSpan: 8,
                   styles: { fillColor: [59, 79, 138], textColor: [255,255,255],
-                            fontStyle: 'bold', fontSize: 8.5, halign: 'left',
-                            cellPadding: { top:4, bottom:4, left:6, right:6 } } }
+                            fontStyle: 'bold', fontSize: 11, halign: 'left',
+                            cellPadding: { top:5, bottom:5, left:7, right:7 } } }
             ]);
         }
         g.rows.forEach(function(r, ri) {
@@ -815,7 +815,7 @@ function exportPDF() {
     doc.autoTable({
         head : head,
         body : body,
-        startY: 76,
+        startY: 84,
         margin: { left: margin, right: margin },
         tableWidth: usableW,
         theme: 'grid',
@@ -823,15 +823,15 @@ function exportPDF() {
             fillColor  : [55, 65, 120],
             textColor  : [255, 255, 255],
             fontStyle  : 'bold',
-            fontSize   : 8.5,
-            cellPadding: 5,
+            fontSize   : 11,
+            cellPadding: 6,
             halign     : 'center',
             valign     : 'middle',
         },
         bodyStyles: {
-            fontSize   : 8,
+            fontSize   : 10,
             textColor  : [40, 50, 70],
-            cellPadding: 4,
+            cellPadding: 5,
             valign     : 'middle',
             lineColor  : [210, 218, 230],
             lineWidth  : 0.3,
@@ -863,7 +863,7 @@ function exportPDF() {
         },
         didDrawPage: function(data) {
             // Footer
-            doc.setFontSize(7.5);
+            doc.setFontSize(10);
             doc.setTextColor(160, 170, 185);
             const pageNum = 'Page ' + doc.internal.getNumberOfPages();
             doc.text(pageNum, pageW - margin, pageH - 15, { align: 'right' });
@@ -892,7 +892,7 @@ function printReport() {
             tableRows += `<tr>
                 <td colspan="8"
                     style="background:${catHeaderBg};color:#fff;font-weight:700;
-                           font-size:9.5px;padding:5px 8px;
+                           font-size:12px;padding:6px 9px;
                            border-top:3px solid #2d3a6e;letter-spacing:0.03em;">
                     &#127991; ${g.category}
                 </td>
@@ -954,32 +954,32 @@ function printReport() {
 
   /* ── Header ── */
   .rpt-title {
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 700;
     color: #1e293b;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
   }
   .rpt-meta {
-    font-size: 8.5px;
+    font-size: 11px;
     color: #64748b;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
   .rpt-divider {
     border: none;
     border-top: 1.5px solid #c7d2fe;
-    margin: 9px 0 11px;
+    margin: 10px 0 13px;
   }
   .rpt-summary {
-    font-size: 9px;
+    font-size: 11px;
     color: #374151;
-    margin-bottom: 9px;
+    margin-bottom: 10px;
   }
 
   /* ── Table ── */
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 9.5px;
+    font-size: 12px;
   }
   thead tr {
     background: ${headerBg};
@@ -988,23 +988,25 @@ function printReport() {
     print-color-adjust: exact;
   }
   thead th {
-    padding: 6px 5px;
+    padding: 7px 6px;
     text-align: left;
     font-weight: 600;
     border: 1px solid #4f5897;
+    font-size: 12px;
   }
   thead th.c { text-align: center; }
   tbody td {
-    padding: 5px 5px;
+    padding: 6px 6px;
     vertical-align: middle;
+    font-size: 11.5px;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
   /* ── Footer ── */
   .rpt-footer {
-    margin-top: 10px;
-    font-size: 8px;
+    margin-top: 12px;
+    font-size: 10px;
     color: #94a3b8;
     display: flex;
     justify-content: space-between;
