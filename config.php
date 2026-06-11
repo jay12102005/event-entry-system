@@ -29,9 +29,6 @@ try {
         session_start();
     }
     
-<<<<<<< HEAD
-    // 5. Ensure users table exists; create if not
-=======
     // 5. Ensure all tables exist with correct schema
 
     // masters_people
@@ -128,7 +125,6 @@ try {
     } catch (PDOException $areaEx) { /* ignore */ }
 
     // users
->>>>>>> Side
     $userTableCheck = $pdo->query("SHOW TABLES LIKE 'users'")->fetch();
     if (!$userTableCheck) {
         $pdo->exec("CREATE TABLE `users` (
@@ -137,10 +133,7 @@ try {
             `password_hash` VARCHAR(255) NOT NULL,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB;");
-<<<<<<< HEAD
         // Insert default user (username: santlogin, password: sant1234)
-=======
->>>>>>> Side
         $defaultPass = password_hash('sant1234', PASSWORD_DEFAULT);
         $pdo->prepare("INSERT INTO users (username, password_hash) VALUES ('santlogin', ?)")->execute([$defaultPass]);
     }

@@ -1,28 +1,9 @@
 <?php
 require_once 'header.php';
-<<<<<<< HEAD
-?>
-<?php
-=======
->>>>>>> Side
 
 $successMsg = '';
 $errorMsg   = '';
 
-<<<<<<< HEAD
-$peopleId      = '';
-$centerId      = '';
-$areaId        = '';
-$categoryId    = '';
-$names         = [''];
-$mobileNumbers = [''];
-$entryDate     = date('Y-m-d');
-$remarksArr    = [''];
-$entryCount    = 0;
-$peopleCount   = '';
-$peopleCountRemarks = '';
-$duration      = '';
-=======
 $peopleId           = '';
 $centerId           = '';
 $areaId             = '';
@@ -35,31 +16,12 @@ $entryCount         = 0;
 $peopleCount        = '';
 $peopleCountRemarks = '';
 $duration           = '';
->>>>>>> Side
 
 $action     = $_POST['action'] ?? '';
 $isGenerate = $action === 'generate';
 $isSave     = $action === 'save';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-<<<<<<< HEAD
-    $peopleId           = trim($_POST['people_id']           ?? '');
-    $centerId           = trim($_POST['center_id']           ?? '');
-    $areaId             = trim($_POST['area_id']             ?? '');
-    $categoryId         = trim($_POST['category_id']         ?? '');
-    $duration           = trim($_POST['duration']            ?? '');
-    $entryCount         = max(0, intval($_POST['entry_count'] ?? 0));
-    $peopleCount        = trim($_POST['people_count']        ?? '');
-    $peopleCountRemarks = trim($_POST['people_count_remarks'] ?? '');
-    $names              = $_POST['name']                     ?? [];
-    $mobileNumbers      = $_POST['mobile_number']            ?? [];
-    $remarksArr         = $_POST['remarks']                  ?? [];
-    $entryDate          = trim($_POST['entry_date']          ?? date('Y-m-d'));
-
-    if ($isGenerate) {
-        // Sirf fields retain karo
-    } elseif ($isSave) {
-=======
     $peopleId           = trim($_POST['people_id']            ?? '');
     $centerId           = trim($_POST['center_id']            ?? '');
     $areaId             = trim($_POST['area_id']              ?? '');
@@ -74,7 +36,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $entryDate          = trim($_POST['entry_date']           ?? date('Y-m-d'));
 
     if ($isSave) {
->>>>>>> Side
         if (empty($peopleId) || empty($centerId) || empty($categoryId)) {
             $errorMsg = "Please select all required dropdown fields (People, Center, Category).";
         } elseif (empty($entryDate)) {
@@ -97,11 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     for ($i = 0; $i < $entryCount; $i++) {
                         $name    = trim($names[$i]         ?? '');
                         $mobile  = trim($mobileNumbers[$i] ?? '');
-<<<<<<< HEAD
-                        $remarks = $remarksArr[$i]          ?? '';
-=======
                         $remarks = trim($remarksArr[$i]    ?? '');
->>>>>>> Side
 
                         if (empty($name)) {
                             $errorMsg = "Entry " . ($i + 1) . ": Name is required.";
@@ -137,13 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $batchId, $peopleId, $centerId,
                             $areaId !== '' ? $areaId : null,
                             $categoryId,
-<<<<<<< HEAD
-                            '[Count: ' . $countVal . ']',   // name field mein count store
-                            '',                              // mobile empty
-=======
                             '[Count: ' . $countVal . ']',
                             '',
->>>>>>> Side
                             $entryDate, $duration,
                             $peopleCountRemarks,
                         ]);
@@ -168,19 +120,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
-<<<<<<< HEAD
-?>
-<?php
-try {
-    $peopleList     = $pdo->query("SELECT * FROM masters_people     ORDER BY name ASC")->fetchAll();
-    $centersList    = $pdo->query("SELECT * FROM masters_centers    ORDER BY name ASC")->fetchAll();
-    // center_id ke saath areas fetch karo — JS filtering ke liye
-=======
 
 try {
     $peopleList     = $pdo->query("SELECT * FROM masters_people     ORDER BY name ASC")->fetchAll();
     $centersList    = $pdo->query("SELECT * FROM masters_centers    ORDER BY name ASC")->fetchAll();
->>>>>>> Side
     $areasList      = $pdo->query("SELECT * FROM masters_areas      ORDER BY name ASC")->fetchAll();
     $categoriesList = $pdo->query("SELECT * FROM masters_categories ORDER BY name ASC")->fetchAll();
 } catch (PDOException $e) {
@@ -189,10 +132,6 @@ try {
 
 $hasMasterData = !empty($peopleList) && !empty($centersList) && !empty($categoriesList);
 
-<<<<<<< HEAD
-// Areas ko center_id ke hisaab se JS ke liye group karo
-=======
->>>>>>> Side
 $areasByCenter = [];
 foreach ($areasList as $a) {
     $cid = $a['center_id'] ?? 0;
@@ -220,17 +159,6 @@ foreach ($areasList as $a) {
 <?php endif; ?>
 
 <?php if (!$hasMasterData): ?>
-<<<<<<< HEAD
-    <div class="glass-card" style="border-left: 4px solid var(--error);">
-        <h3 style="color:#f87171; margin-bottom:0.5rem;">
-            <i class="fa-solid fa-triangle-exclamation"></i> Master Data Missing!
-        </h3>
-        <p style="margin-bottom:1rem; color:var(--text-secondary);">
-            Before you can record data entries, you must add at least one item under People, Center, and Category.
-        </p>
-        <a href="create_master.php" class="btn btn-accent">
-            <i class="fa-solid fa-circle-plus"></i> Go to Create New Page
-=======
     <div class="glass-card" style="border-left: 3px solid var(--error);">
         <h3 style="color:var(--error); margin-bottom:0.6rem; display:flex; align-items:center; gap:0.5rem;">
             <i class="fa-solid fa-triangle-exclamation"></i> Master Data Missing!
@@ -240,7 +168,6 @@ foreach ($areasList as $a) {
         </p>
         <a href="create_master.php" class="btn btn-accent">
             <i class="fa-solid fa-circle-plus"></i> Go to Master Data Page
->>>>>>> Side
         </a>
     </div>
 <?php else: ?>
@@ -252,20 +179,6 @@ foreach ($areasList as $a) {
 
     <form action="entry.php" method="POST" id="entryForm">
 
-<<<<<<< HEAD
-        <!-- ── ROW 1 : 4 Dropdowns ── -->
-        <div class="grid-4" style="margin-bottom:1.5rem;">
-
-            <div class="form-group">
-                <label class="form-label" for="people_id">
-                    People <span style="color:var(--error);">*</span>
-                </label>
-                <select id="people_id" name="people_id" class="form-control" style="color:#ffffff;" required>
-                    <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Person --</option>
-                    <?php foreach ($peopleList as $p): ?>
-                        <option value="<?php echo $p['id']; ?>"
-                            style="color:#ffffff;background-color:#2d4a2d;"
-=======
         <!-- ── ROW 1: 4 Dropdowns ── -->
         <div class="grid-4" style="margin-bottom:1.5rem;">
 
@@ -277,7 +190,6 @@ foreach ($areasList as $a) {
                     <option value="">-- Select Person --</option>
                     <?php foreach ($peopleList as $p): ?>
                         <option value="<?php echo $p['id']; ?>"
->>>>>>> Side
                             <?php echo $peopleId == $p['id'] ? 'selected' : ''; ?>>
                             <?php echo sanitize($p['name']); ?>
                         </option>
@@ -285,18 +197,6 @@ foreach ($areasList as $a) {
                 </select>
             </div>
 
-<<<<<<< HEAD
-            <div class="form-group">
-                <label class="form-label" for="center_id">
-                    Center <span style="color:var(--error);">*</span>
-                </label>
-                <select id="center_id" name="center_id" class="form-control" style="color:#ffffff;" required
-                    onchange="filterAreas(this.value)">
-                    <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Center --</option>
-                    <?php foreach ($centersList as $c): ?>
-                        <option value="<?php echo $c['id']; ?>"
-                            style="color:#ffffff;background-color:#2d4a2d;"
-=======
             <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="center_id">
                     Center <span style="color:var(--error);">*</span>
@@ -306,7 +206,6 @@ foreach ($areasList as $a) {
                     <option value="">-- Select Center --</option>
                     <?php foreach ($centersList as $c): ?>
                         <option value="<?php echo $c['id']; ?>"
->>>>>>> Side
                             <?php echo $centerId == $c['id'] ? 'selected' : ''; ?>>
                             <?php echo sanitize($c['name']); ?>
                         </option>
@@ -314,22 +213,12 @@ foreach ($areasList as $a) {
                 </select>
             </div>
 
-<<<<<<< HEAD
-            <div class="form-group">
-                <label class="form-label" for="area_id">Area</label>
-                <select id="area_id" name="area_id" class="form-control" style="color:#ffffff;">
-                    <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Area --</option>
-                    <?php foreach ($areasList as $a): ?>
-                        <option value="<?php echo $a['id']; ?>"
-                            style="color:#ffffff;background-color:#2d4a2d;"
-=======
             <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="area_id">Area</label>
                 <select id="area_id" name="area_id" class="form-control">
                     <option value="">-- Select Area --</option>
                     <?php foreach ($areasList as $a): ?>
                         <option value="<?php echo $a['id']; ?>"
->>>>>>> Side
                             data-center="<?php echo intval($a['center_id']); ?>"
                             <?php echo $areaId == $a['id'] ? 'selected' : ''; ?>>
                             <?php echo sanitize($a['name']); ?>
@@ -338,17 +227,6 @@ foreach ($areasList as $a) {
                 </select>
             </div>
 
-<<<<<<< HEAD
-            <div class="form-group">
-                <label class="form-label" for="category_id">
-                    Category <span style="color:var(--error);">*</span>
-                </label>
-                <select id="category_id" name="category_id" class="form-control" style="color:#ffffff;" required>
-                    <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Category --</option>
-                    <?php foreach ($categoriesList as $cat): ?>
-                        <option value="<?php echo $cat['id']; ?>"
-                            style="color:#ffffff;background-color:#2d4a2d;"
-=======
             <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="category_id">
                     Category <span style="color:var(--error);">*</span>
@@ -357,7 +235,6 @@ foreach ($areasList as $a) {
                     <option value="">-- Select Category --</option>
                     <?php foreach ($categoriesList as $cat): ?>
                         <option value="<?php echo $cat['id']; ?>"
->>>>>>> Side
                             <?php echo $categoryId == $cat['id'] ? 'selected' : ''; ?>>
                             <?php echo sanitize($cat['name']); ?>
                         </option>
@@ -367,16 +244,6 @@ foreach ($areasList as $a) {
 
         </div><!-- /grid-4 -->
 
-<<<<<<< HEAD
-        <!-- ── ROW 2 : Entry Count + Go + Date + Duration + People Count ── -->
-        <div style="display:flex; align-items:flex-end; gap:1.5rem; margin-bottom:1.5rem; flex-wrap:wrap;">
-
-            <!-- Number of entries (optional) -->
-            <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label" for="entry_count">
-                    No. of Entries
-                    <span style="font-size:0.78rem; color:var(--text-secondary); font-weight:400;">(optional)</span>
-=======
         <!-- ── ROW 2: Entry Count + Date + Duration + People Count ── -->
         <div class="entry-row2" style="display:flex; align-items:flex-end; gap:1.25rem; margin-bottom:1.5rem; flex-wrap:wrap;">
 
@@ -385,7 +252,6 @@ foreach ($areasList as $a) {
                 <label class="form-label" for="entry_count">
                     No. of Entries
                     <span style="font-size:0.75rem; color:var(--text-muted); font-weight:400; text-transform:none;">(optional)</span>
->>>>>>> Side
                 </label>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <input
@@ -395,28 +261,17 @@ foreach ($areasList as $a) {
                         class="form-control"
                         min="0"
                         value="<?php echo intval($entryCount); ?>"
-<<<<<<< HEAD
-                        style="max-width:90px; color:#ffffff;"
-                        placeholder="0"
-                    />
-                    <button type="button" class="btn btn-secondary" onclick="generateEntryFields()">
-=======
                         style="max-width:90px;"
                         placeholder="0"
                     />
                     <button type="button" class="btn btn-secondary" onclick="generateEntryFields()" style="white-space:nowrap;">
->>>>>>> Side
                         <i class="fa-solid fa-arrow-right"></i> Go
                     </button>
                 </div>
             </div>
 
             <!-- Entry Date -->
-<<<<<<< HEAD
-            <div class="form-group" style="margin-bottom:0; min-width:160px; flex:0 0 160px;">
-=======
             <div class="form-group" style="margin-bottom:0; min-width:155px; flex:0 0 155px;">
->>>>>>> Side
                 <label class="form-label" for="entry_date">
                     Entry Date <span style="color:var(--error);">*</span>
                 </label>
@@ -426,27 +281,15 @@ foreach ($areasList as $a) {
                     name="entry_date"
                     class="form-control"
                     value="<?php echo htmlspecialchars($entryDate); ?>"
-<<<<<<< HEAD
-                    style="color:#ffffff; width:100%; box-sizing:border-box; display:block;"
-=======
->>>>>>> Side
                     required
                 />
             </div>
 
             <!-- Duration -->
-<<<<<<< HEAD
-            <div class="form-group" style="margin-bottom:0; min-width:190px; flex:0 0 190px;">
-                <label class="form-label" for="duration">Duration</label>
-                <select id="duration" name="duration" class="form-control"
-                    style="color:#ffffff; width:100%; box-sizing:border-box; display:block;">
-                    <option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Duration --</option>
-=======
             <div class="form-group" style="margin-bottom:0; min-width:185px; flex:0 0 185px;">
                 <label class="form-label" for="duration">Duration</label>
                 <select id="duration" name="duration" class="form-control">
                     <option value="">-- Select Duration --</option>
->>>>>>> Side
                     <?php
                     $durations = [
                         '15 Min','30 Min','45 Min',
@@ -457,10 +300,6 @@ foreach ($areasList as $a) {
                     foreach ($durations as $d):
                     ?>
                         <option value="<?php echo $d; ?>"
-<<<<<<< HEAD
-                            style="color:#ffffff;background-color:#2d4a2d;"
-=======
->>>>>>> Side
                             <?php echo $duration === $d ? 'selected' : ''; ?>>
                             <?php echo $d; ?>
                         </option>
@@ -468,19 +307,11 @@ foreach ($areasList as $a) {
                 </select>
             </div>
 
-<<<<<<< HEAD
-            <!-- People Count (optional — sirf count + remarks) -->
-            <div class="form-group" style="margin-bottom:0; min-width:110px; flex:0 0 110px;">
-                <label class="form-label" for="people_count">
-                    People
-                    <span style="font-size:0.78rem; color:var(--text-secondary); font-weight:400;">(optional)</span>
-=======
             <!-- People Count -->
             <div class="form-group" style="margin-bottom:0; min-width:110px; flex:0 0 110px;">
                 <label class="form-label" for="people_count">
                     People Count
                     <span style="font-size:0.75rem; color:var(--text-muted); font-weight:400; text-transform:none;">(optional)</span>
->>>>>>> Side
                 </label>
                 <input
                     type="number"
@@ -489,38 +320,22 @@ foreach ($areasList as $a) {
                     class="form-control"
                     min="1"
                     value="<?php echo htmlspecialchars($peopleCount); ?>"
-<<<<<<< HEAD
-                    style="color:#ffffff; width:100%; box-sizing:border-box; display:block;"
-=======
->>>>>>> Side
                     placeholder="e.g. 25"
                     oninput="toggleCountRemarks()"
                 />
             </div>
 
-<<<<<<< HEAD
-            <!-- Count Remarks — sirf tab dikhe jab people_count bhar ho -->
-            <div class="form-group" id="countRemarksWrapper"
-                style="margin-bottom:0; min-width:200px; flex:1;
-                       display:<?php echo $peopleCount !== '' ? 'block' : 'none'; ?>;">
-                <label class="form-label" for="people_count_remarks">Remarks</label>
-=======
             <!-- Count Remarks — only shown when people_count is filled -->
             <div class="form-group" id="countRemarksWrapper"
                 style="margin-bottom:0; min-width:200px; flex:1;
                        display:<?php echo $peopleCount !== '' ? 'block' : 'none'; ?>;">
                 <label class="form-label" for="people_count_remarks">Count Remarks</label>
->>>>>>> Side
                 <input
                     type="text"
                     id="people_count_remarks"
                     name="people_count_remarks"
                     class="form-control"
                     value="<?php echo htmlspecialchars($peopleCountRemarks); ?>"
-<<<<<<< HEAD
-                    style="color:#ffffff; width:100%; box-sizing:border-box; display:block;"
-=======
->>>>>>> Side
                     placeholder="Optional remarks for count..."
                     autocomplete="off"
                 />
@@ -528,11 +343,7 @@ foreach ($areasList as $a) {
 
         </div><!-- /row-2 -->
 
-<<<<<<< HEAD
-        <!-- ── ROW 3 : Dynamic entry fields ── -->
-=======
         <!-- ── ROW 3: Dynamic entry fields ── -->
->>>>>>> Side
         <div id="entryFieldsContainer">
         <?php
         if ($isSave && !empty($errorMsg)):
@@ -542,47 +353,25 @@ foreach ($areasList as $a) {
                 $remarksVal = htmlspecialchars($remarksArr[$i] ?? '');
                 $idx        = $i + 1;
         ?>
-<<<<<<< HEAD
-        <div class="entry-set" style="margin-bottom:1.2rem; padding-bottom:1.2rem; border-bottom:1px solid var(--border);">
-            <h4 style="margin-bottom:0.75rem; font-size:0.9rem; color:var(--text-secondary);">
-                <i class="fa-solid fa-user"></i> Entry <?php echo $idx; ?>
-            </h4>
-=======
         <div class="entry-set">
             <h4><i class="fa-solid fa-user"></i> Entry <?php echo $idx; ?></h4>
->>>>>>> Side
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1.25rem; align-items:start;">
                 <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label">Name <span style="color:var(--error);">*</span></label>
                     <input type="text" name="name[]" class="form-control"
-<<<<<<< HEAD
-                        style="color:#ffffff; width:100%; box-sizing:border-box;"
-=======
->>>>>>> Side
                         placeholder="Enter Full Name"
                         value="<?php echo $nameVal; ?>" required autocomplete="off"/>
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label">Mobile Number <span style="color:var(--error);">*</span></label>
                     <input type="tel" name="mobile_number[]" class="form-control"
-<<<<<<< HEAD
-                        style="color:#ffffff; width:100%; box-sizing:border-box;"
-                        placeholder="10-Digit Mobile"
-                        value="<?php echo $mobileVal; ?>" required pattern="[0-9]{10}"
-                        title="Must be a valid 10-digit number"/>
-=======
                         placeholder="10-Digit Mobile"
                         value="<?php echo $mobileVal; ?>" required pattern="[0-9]{10}"
                         title="Must be a valid 10-digit number" maxlength="10"/>
->>>>>>> Side
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label">Remarks</label>
                     <textarea name="remarks[]" class="form-control" rows="1"
-<<<<<<< HEAD
-                        style="color:#ffffff; width:100%; box-sizing:border-box; resize:none;"
-=======
->>>>>>> Side
                         placeholder="Optional remarks..."><?php echo $remarksVal; ?></textarea>
                 </div>
             </div>
@@ -593,13 +382,8 @@ foreach ($areasList as $a) {
         ?>
         </div><!-- /entryFieldsContainer -->
 
-<<<<<<< HEAD
-        <!-- ── Action buttons ── -->
-        <div style="display:flex; gap:1rem; margin-top:1rem;">
-=======
         <!-- ── Action Buttons ── -->
         <div style="display:flex; gap:1rem; margin-top:1.25rem; flex-wrap:wrap;">
->>>>>>> Side
             <button type="submit" name="action" value="save" class="btn btn-primary">
                 <i class="fa-solid fa-paper-plane"></i> Submit Entry
             </button>
@@ -613,20 +397,6 @@ foreach ($areasList as $a) {
 
 <?php endif; ?>
 
-<<<<<<< HEAD
-<!-- Areas data PHP → JS (center_id ke hisaab se grouped) -->
-<script>
-const AREAS_BY_CENTER = <?php echo json_encode($areasByCenter, JSON_UNESCAPED_UNICODE); ?>;
-
-// Center change hone par area dropdown filter karo
-function filterAreas(centerId) {
-    const areaSel = document.getElementById('area_id');
-    // Sabse pehle clear karo
-    areaSel.innerHTML = '<option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Area --</option>';
-
-    if (!centerId) return;
-
-=======
 <!-- Areas data PHP → JS -->
 <script>
 const AREAS_BY_CENTER = <?php echo json_encode($areasByCenter, JSON_UNESCAPED_UNICODE); ?>;
@@ -635,51 +405,29 @@ function filterAreas(centerId) {
     const areaSel = document.getElementById('area_id');
     areaSel.innerHTML = '<option value="">-- Select Area --</option>';
     if (!centerId) return;
->>>>>>> Side
     const areas = AREAS_BY_CENTER[centerId] || [];
     areas.forEach(function(a) {
         const opt = document.createElement('option');
         opt.value = a.id;
         opt.text  = a.name;
-<<<<<<< HEAD
-        opt.style.color           = '#ffffff';
-        opt.style.backgroundColor = '#2d4a2d';
-=======
->>>>>>> Side
         areaSel.appendChild(opt);
     });
 }
 
-<<<<<<< HEAD
-// Page load par agar center already selected hai to filter karo
-=======
->>>>>>> Side
 document.addEventListener('DOMContentLoaded', function () {
     const centerVal = document.getElementById('center_id').value;
     if (centerVal) {
         filterAreas(centerVal);
-<<<<<<< HEAD
-        // Agar area bhi selected tha (error retain) to phir se set karo
-=======
->>>>>>> Side
         const savedArea = '<?php echo $areaId; ?>';
         if (savedArea) {
             document.getElementById('area_id').value = savedArea;
         }
     }
-<<<<<<< HEAD
-
-=======
->>>>>>> Side
     document.getElementById('entry_count').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); generateEntryFields(); }
     });
 });
 
-<<<<<<< HEAD
-// People count field bhar hone par count remarks dikhao
-=======
->>>>>>> Side
 function toggleCountRemarks() {
     const val     = document.getElementById('people_count').value.trim();
     const wrapper = document.getElementById('countRemarksWrapper');
@@ -700,45 +448,23 @@ function generateEntryFields() {
         const idx = i + 1;
         const div = document.createElement('div');
         div.className = 'entry-set';
-<<<<<<< HEAD
-        div.style.cssText = 'margin-bottom:1.2rem; padding-bottom:1.2rem; border-bottom:1px solid var(--border);';
-        div.innerHTML = `
-            <h4 style="margin-bottom:0.75rem; font-size:0.9rem; color:var(--text-secondary);">
-                <i class="fa-solid fa-user"></i> Entry ${idx}
-            </h4>
-=======
         div.innerHTML = `
             <h4><i class="fa-solid fa-user"></i> Entry ${idx}</h4>
->>>>>>> Side
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1.25rem; align-items:start;">
                 <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label">Name <span style="color:var(--error);">*</span></label>
                     <input type="text" name="name[]" class="form-control"
-<<<<<<< HEAD
-                        style="color:#ffffff; width:100%; box-sizing:border-box;"
-=======
->>>>>>> Side
                         placeholder="Enter Full Name" required autocomplete="off"/>
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label">Mobile Number <span style="color:var(--error);">*</span></label>
                     <input type="tel" name="mobile_number[]" class="form-control"
-<<<<<<< HEAD
-                        style="color:#ffffff; width:100%; box-sizing:border-box;"
-                        placeholder="10-Digit Mobile" required pattern="[0-9]{10}"
-                        title="Must be a valid 10-digit number"/>
-=======
                         placeholder="10-Digit Mobile" required pattern="[0-9]{10}"
                         title="Must be a valid 10-digit number" maxlength="10"/>
->>>>>>> Side
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label">Remarks</label>
                     <textarea name="remarks[]" class="form-control" rows="1"
-<<<<<<< HEAD
-                        style="color:#ffffff; width:100%; box-sizing:border-box; resize:none;"
-=======
->>>>>>> Side
                         placeholder="Optional remarks..."></textarea>
                 </div>
             </div>
@@ -750,24 +476,6 @@ function generateEntryFields() {
 }
 
 function resetForm() {
-<<<<<<< HEAD
-    document.getElementById('people_id').value           = '';
-    document.getElementById('center_id').value           = '';
-    document.getElementById('area_id').innerHTML         =
-        '<option value="" style="color:#ffffff;background-color:#2d4a2d;">-- Select Area --</option>';
-    document.getElementById('category_id').value         = '';
-    document.getElementById('entry_count').value         = 0;
-    document.getElementById('entry_date').value          = '<?php echo date('Y-m-d'); ?>';
-    document.getElementById('duration').value            = '';
-    document.getElementById('people_count').value        = '';
-    document.getElementById('people_count_remarks').value = '';
-    document.getElementById('countRemarksWrapper').style.display = 'none';
-    document.getElementById('entryFieldsContainer').innerHTML    = '';
-}
-</script>
-
-<?php require_once 'footer.php'; ?>
-=======
     document.getElementById('people_id').value            = '';
     document.getElementById('center_id').value            = '';
     document.getElementById('area_id').innerHTML          = '<option value="">-- Select Area --</option>';
@@ -783,4 +491,3 @@ function resetForm() {
 </script>
 
 <?php require_once 'footer.php'; ?>
->>>>>>> Side
